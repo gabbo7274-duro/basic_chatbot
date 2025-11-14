@@ -1,6 +1,6 @@
 import streamlit as st
-import requests
-import json
+from utility import stream_ollama
+
 
 USER_AVATAR = "😊"
 BOT_AVATAR = "🤖"
@@ -33,30 +33,7 @@ if "ollama_model" not in st.session_state:
     st.session_state["ollama_model"] = OLLAMA_MODEL
 
 # ---- STREAMING con Ollama ----
-def stream_ollama(prompt, model=OLLAMA_MODEL, timeout=300):
-    """
-    Generatore che restituisce chunk di testo dallo stream di Ollama.
-    """
-    url = "http://localhost:11434/api/generate"
-    payload = {"model": model, 
-               "prompt": prompt, 
-               "stream": True}
-    try:
-        with requests.post(url, json=payload, stream=True, timeout=timeout) as r:
-            r.raise_for_status()
-            for line in r.iter_lines(decode_unicode=True):
-                if not line:
-                    continue
-                try:
-                    obj = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if "response" in obj and obj["response"]:
-                    yield obj["response"]
-                if obj.get("done"):
-                    break
-    except requests.RequestException as e:
-        yield f"\n\n❌ Errore di streaming da Ollama: {e}"
+
 
 st.title("Chatbot")
 
@@ -76,7 +53,7 @@ if prompt:
         with st.spinner("Sto pensando..."):
             response = ""
             response_box = st.empty()
-            for chunk in stream_ollama(prompt):
+            for chunk in stream_ollama(prompt, model = OLLAMA_MODEL):
                 response += chunk
                 response_box.markdown(response)
 
